@@ -7,8 +7,16 @@ export function KpiCards({ stats }: { stats: Stats | null }) {
         { label: "Calls", value: stats.total.toLocaleString("en-IN"), hint: "in the current filter" },
         { label: "Success rate", value: `${Math.round(stats.successRate * 100)}%`, hint: "resolved + promise to pay" },
         { label: "Avg handle time", value: formatDuration(stats.avgDurationSec), hint: "minutes:seconds" },
-        { label: "Escalated to a human", value: stats.escalations.toLocaleString("en-IN"), hint: "needs an RM follow-up" },
-        { label: "Amount promised", value: formatCompactRupees(stats.promisedAmount), hint: "collections, promise to pay" },
+        {
+          label: "Escalated to a human",
+          value: stats.escalations.toLocaleString("en-IN"),
+          hint: "needs an RM follow-up",
+        },
+        {
+          label: "Amount promised",
+          value: formatCompactRupees(stats.promisedAmount),
+          hint: "collections, promise to pay",
+        },
       ]
     : null;
 

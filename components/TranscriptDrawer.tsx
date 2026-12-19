@@ -13,19 +13,24 @@ export function TranscriptDrawer({ id, role, onClose }: { id: string; role: Role
   useEffect(() => {
     const ctrl = new AbortController();
     setState({ status: "loading" });
-    fetch(`/api/calls/${encodeURIComponent(id)}?role=${role}`, { signal: ctrl.signal })
+    // role is a dependency so the drawer refetches (masked or not) after signing in or out
+    fetch(`/api/calls/${encodeURIComponent(id)}`, { signal: ctrl.signal })
       .then(async (r) => {
         if (!r.ok) throw new Error(r.status === 404 ? "This call no longer exists." : `Request failed (${r.status})`);
         return (await r.json()) as Call;
       })
       .then((call) => setState({ status: "ready", call }))
-      .catch((e: Error) => { if (e.name !== "AbortError") setState({ status: "error", message: e.message }); });
+      .catch((e: Error) => {
+        if (e.name !== "AbortError") setState({ status: "error", message: e.message });
+      });
     return () => ctrl.abort();
   }, [id, role]);
 
   useEffect(() => {
     closeRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
@@ -39,29 +44,63 @@ export function TranscriptDrawer({ id, role, onClose }: { id: string; role: Role
             <div className="muted small">Call</div>
             <h2 className="mono">{id}</h2>
           </div>
-          <button ref={closeRef} className="btn ghost" onClick={onClose} aria-label="Close (Esc)">Close ✕</button>
+          <button ref={closeRef} className="btn ghost" onClick={onClose} aria-label="Close (Esc)">
+            Close ✕
+          </button>
         </header>
 
         {state.status === "loading" && (
           <div className="drawer-body">
-            {Array.from({ length: 6 }, (_, i) => <div key={i} className="shimmer" style={{ height: 40, marginBottom: 12 }} />)}
+            {Array.from({ length: 6 }, (_, i) => (
+              <div key={i} className="shimmer" style={{ height: 40, marginBottom: 12 }} />
+            ))}
           </div>
         )}
         {state.status === "error" && <div className="drawer-body error">{state.message}</div>}
         {state.status === "ready" && (
           <div className="drawer-body">
             <dl className="meta">
-              <div><dt>Customer</dt><dd>{state.call.customerName}</dd></div>
-              <div><dt>Phone</dt><dd className="mono">{state.call.phone}</dd></div>
-              <div><dt>Workflow</dt><dd>{state.call.workflow}</dd></div>
-              <div><dt>Language</dt><dd>{state.call.language}</dd></div>
-              <div><dt>Started</dt><dd>{formatDateTime(state.call.startedAt)}</dd></div>
-              <div><dt>Duration</dt><dd>{formatDuration(state.call.durationSec)}</dd></div>
-              <div><dt>Outcome</dt><dd><span className={`badge ${OUTCOME_CLASS[state.call.outcome]}`}>{state.call.outcome}</span></dd></div>
-              {state.call.amountDue !== null && <div><dt>Amount due</dt><dd>{formatRupees(state.call.amountDue)}</dd></div>}
+              <div>
+                <dt>Customer</dt>
+                <dd>{state.call.customerName}</dd>
+              </div>
+              <div>
+                <dt>Phone</dt>
+                <dd className="mono">{state.call.phone}</dd>
+              </div>
+              <div>
+                <dt>Workflow</dt>
+                <dd>{state.call.workflow}</dd>
+              </div>
+              <div>
+                <dt>Language</dt>
+                <dd>{state.call.language}</dd>
+              </div>
+              <div>
+                <dt>Started</dt>
+                <dd>{formatDateTime(state.call.startedAt)}</dd>
+              </div>
+              <div>
+                <dt>Duration</dt>
+                <dd>{formatDuration(state.call.durationSec)}</dd>
+              </div>
+              <div>
+                <dt>Outcome</dt>
+                <dd>
+                  <span className={`badge ${OUTCOME_CLASS[state.call.outcome]}`}>{state.call.outcome}</span>
+                </dd>
+              </div>
+              {state.call.amountDue !== null && (
+                <div>
+                  <dt>Amount due</dt>
+                  <dd>{formatRupees(state.call.amountDue)}</dd>
+                </div>
+              )}
             </dl>
 
-            <h3>Transcript <span className="muted small">(shown in English)</span></h3>
+            <h3>
+              Transcript <span className="muted small">(shown in English)</span>
+            </h3>
             <ol className="transcript">
               {state.call.transcript.map((t, i) => (
                 <li key={i} className={`turn ${t.speaker}`}>

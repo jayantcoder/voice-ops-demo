@@ -6,6 +6,7 @@ import { CallsTable } from "./CallsTable";
 import { Filters, type FilterState } from "./Filters";
 import { KpiCards } from "./KpiCards";
 import { OutcomeChart } from "./OutcomeChart";
+import { RoleSwitch } from "./RoleSwitch";
 import { TranscriptDrawer } from "./TranscriptDrawer";
 import type { CallRow, Page, Role, SortKey, Stats } from "@/lib/types";
 
@@ -28,7 +29,6 @@ export function Dashboard() {
   const sort = (params.get("sort") as SortKey) || "startedAt";
   const dir = params.get("dir") === "asc" ? "asc" : "desc";
   const pageNo = Number(params.get("page") ?? "1") || 1;
-  const role: Role = params.get("role") === "admin" ? "admin" : "agent";
   const openId = params.get("call");
 
   const update = useCallback(
@@ -36,7 +36,8 @@ export function Dashboard() {
       const next = new URLSearchParams(params.toString());
       for (const [k, v] of Object.entries(changes)) {
         const s = Array.isArray(v) ? v.join(",") : v === null ? "" : String(v);
-        if (s) next.set(k, s); else next.delete(k);
+        if (s) next.set(k, s);
+        else next.delete(k);
       }
       if (resetPage) next.delete("page");
       const qs = next.toString();
@@ -60,15 +61,24 @@ export function Dashboard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
+  // The server decides the role from the session cookie; this only mirrors it for the UI.
+  const [role, setRole] = useState<Role | null>(null);
 
   useEffect(() => {
+    fetch("/api/session")
+      .then((r) => (r.ok ? r.json() : { role: "agent" }))
+      .then((d: { role: Role }) => setRole(d.role))
+      .catch(() => setRole("agent"));
+  }, []);
+
+  useEffect(() => {
+    if (role === null) return; // wait until we know the role, to avoid fetching twice
     const ctrl = new AbortController();
     const listQ = new URLSearchParams(apiQuery);
     listQ.set("sort", sort);
     listQ.set("dir", dir);
     listQ.set("page", String(pageNo));
     listQ.set("pageSize", "15");
-    listQ.set("role", role);
 
     setLoading(true);
     setError(null);
@@ -81,17 +91,21 @@ export function Dashboard() {
         setStats(await s.json());
         setPage(await l.json());
       })
-      .catch((e: Error) => { if (e.name !== "AbortError") setError(e.message); })
-      .finally(() => { if (!ctrl.signal.aborted) setLoading(false); });
+      .catch((e: Error) => {
+        if (e.name !== "AbortError") setError(e.message);
+      })
+      .finally(() => {
+        if (!ctrl.signal.aborted) setLoading(false);
+      });
     return () => ctrl.abort();
-  }, [apiQuery, sort, dir, pageNo, role, reload]);
+  }, [apiQuery, sort, dir, pageNo, role, reload]); // role: refetch masked or unmasked data
 
   const onFilters = useCallback((next: Partial<FilterState>) => update(next), [update]);
   const onReset = useCallback(() => update(Object.fromEntries(FILTER_KEYS.map((k) => [k, null]))), [update]);
   const onSort = (k: SortKey) => update({ sort: k, dir: sort === k && dir === "desc" ? "asc" : "desc" });
   const closeDrawer = useCallback(() => update({ call: null }, { resetPage: false }), [update]);
 
-  const exportHref = `/api/export?${new URLSearchParams([...apiQuery, ["sort", sort], ["dir", dir], ["role", role]])}`;
+  const exportHref = `/api/export?${new URLSearchParams([...apiQuery, ["sort", sort], ["dir", dir]])}`;
 
   return (
     <main className="wrap">
@@ -99,37 +113,33 @@ export function Dashboard() {
         <div>
           <p className="eyebrow">Demo · mock data</p>
           <h1>Voice agent call log</h1>
-          <p className="muted">What an AI voice agent did on each call: outcome, transcript and follow-ups, for an ops team at a lender or insurer.</p>
+          <p className="muted">
+            What an AI voice agent did on each call: outcome, transcript and follow-ups, for an ops team at a lender or
+            insurer.
+          </p>
         </div>
         <div className="top-actions">
-          <div className="segmented" role="radiogroup" aria-label="View as">
-            {(["agent", "admin"] as Role[]).map((r) => (
-              <button
-                key={r}
-                role="radio"
-                aria-checked={role === r}
-                className={role === r ? "on" : ""}
-                onClick={() => update({ role: r === "agent" ? null : r }, { resetPage: false })}
-                title={r === "agent" ? "Phone numbers and surnames are masked" : "Full customer details"}
-              >
-                {r === "agent" ? "Agent view" : "Admin view"}
-              </button>
-            ))}
-          </div>
-          <a className="btn primary" href={exportHref} download>Export CSV</a>
+          <RoleSwitch role={role} onChange={setRole} />
+          <a className="btn primary" href={exportHref} download>
+            Export CSV
+          </a>
         </div>
       </header>
 
-      {role === "agent" && (
-        <p className="note">Agent view masks phone numbers and surnames on the server, in the API, the drawer and the CSV export.</p>
-      )}
+      <p className="note">
+        {role === "admin"
+          ? "Admin view: full customer details. Signed in with the demo passcode for 8 hours."
+          : "Agent view masks phone numbers and surnames on the server, so the API, the drawer and the CSV export never contain them."}
+      </p>
 
       <Filters value={filters} onChange={onFilters} onReset={onReset} />
 
       {error ? (
         <div className="card error-card">
           <p>{error}</p>
-          <button className="btn" onClick={() => setReload((n) => n + 1)}>Try again</button>
+          <button className="btn" onClick={() => setReload((n) => n + 1)}>
+            Try again
+          </button>
         </div>
       ) : (
         <>
@@ -148,7 +158,7 @@ export function Dashboard() {
         </>
       )}
 
-      {openId && <TranscriptDrawer id={openId} role={role} onClose={closeDrawer} />}
+      {openId && role && <TranscriptDrawer id={openId} role={role} onClose={closeDrawer} />}
 
       <footer className="foot muted small">
         Built by Jayant Tyagi with Next.js, TypeScript and Node API routes. All names, numbers and calls are generated.

@@ -29,7 +29,9 @@ describe("data", () => {
 
 describe("parseQuery", () => {
   it("drops unknown values and clamps numbers", () => {
-    const q = parseQuery(new URLSearchParams("workflow=Collections,Nope&outcome=Bad&page=-3&pageSize=9999&sort=evil&from=2026-1-1"));
+    const q = parseQuery(
+      new URLSearchParams("workflow=Collections,Nope&outcome=Bad&page=-3&pageSize=9999&sort=evil&from=2026-1-1"),
+    );
     expect(q.workflows).toEqual(["Collections"]);
     expect(q.outcomes).toBeUndefined();
     expect(q.page).toBe(1);
@@ -106,9 +108,11 @@ describe("stats", () => {
 
 describe("toCsv", () => {
   it("quotes commas and neutralises formulas", () => {
-    const row = { ...toRow(calls[0]), customerName: "=HYPERLINK(\"x\"), Evil" };
+    const row = { ...toRow(calls[0]), customerName: '=HYPERLINK("x"), Evil' };
     const csv = toCsv([row]);
     expect(csv).toContain(`"'=HYPERLINK(""x""), Evil"`);
-    expect(csv.split("\r\n")[0]).toBe("id,startedAt,customerName,phone,workflow,language,outcome,durationSec,amountDue,sentiment");
+    expect(csv.split("\r\n")[0]).toBe(
+      "id,startedAt,customerName,phone,workflow,language,outcome,durationSec,amountDue,sentiment",
+    );
   });
 });

@@ -55,10 +55,6 @@ export function parseQuery(params: URLSearchParams): CallQuery {
   };
 }
 
-export function parseRole(params: URLSearchParams): Role {
-  return params.get("role") === "admin" ? "admin" : "agent";
-}
-
 export function filterCalls(calls: Call[], q: CallQuery): Call[] {
   const needle = q.q?.toLowerCase();
   return calls.filter((c) => {
@@ -167,7 +163,16 @@ function csvCell(value: unknown): string {
 }
 
 export const CSV_COLUMNS: (keyof CallRow)[] = [
-  "id", "startedAt", "customerName", "phone", "workflow", "language", "outcome", "durationSec", "amountDue", "sentiment",
+  "id",
+  "startedAt",
+  "customerName",
+  "phone",
+  "workflow",
+  "language",
+  "outcome",
+  "durationSec",
+  "amountDue",
+  "sentiment",
 ];
 
 export function toCsv(rows: CallRow[]): string {

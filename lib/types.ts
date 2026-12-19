@@ -6,22 +6,9 @@ export const WORKFLOWS = [
   "Policy renewal",
 ] as const;
 
-export const OUTCOMES = [
-  "Resolved",
-  "Promise to pay",
-  "Callback scheduled",
-  "Escalated",
-  "Failed",
-] as const;
+export const OUTCOMES = ["Resolved", "Promise to pay", "Callback scheduled", "Escalated", "Failed"] as const;
 
-export const LANGUAGES = [
-  "Hindi",
-  "English",
-  "Tamil",
-  "Marathi",
-  "Kannada",
-  "Bengali",
-] as const;
+export const LANGUAGES = ["Hindi", "English", "Tamil", "Marathi", "Kannada", "Bengali"] as const;
 
 export type Workflow = (typeof WORKFLOWS)[number];
 export type Outcome = (typeof OUTCOMES)[number];

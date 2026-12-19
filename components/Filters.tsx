@@ -39,29 +39,38 @@ export function Filters({ value, onChange, onReset }: Props) {
       <div className="filter-row">
         <label className="field grow">
           <span>Search</span>
-          <input
-            type="search"
-            placeholder="Call ID, name or phone"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-          />
+          <input type="search" placeholder="Call ID, name or phone" value={q} onChange={(e) => setQ(e.target.value)} />
         </label>
         <label className="field">
           <span>Language</span>
           <select value={value.language} onChange={(e) => onChange({ language: e.target.value })}>
             <option value="">All</option>
-            {LANGUAGES.map((l) => <option key={l}>{l}</option>)}
+            {LANGUAGES.map((l) => (
+              <option key={l}>{l}</option>
+            ))}
           </select>
         </label>
         <label className="field">
           <span>From</span>
-          <input type="date" value={value.from} max={value.to || undefined} onChange={(e) => onChange({ from: e.target.value })} />
+          <input
+            type="date"
+            value={value.from}
+            max={value.to || undefined}
+            onChange={(e) => onChange({ from: e.target.value })}
+          />
         </label>
         <label className="field">
           <span>To</span>
-          <input type="date" value={value.to} min={value.from || undefined} onChange={(e) => onChange({ to: e.target.value })} />
+          <input
+            type="date"
+            value={value.to}
+            min={value.from || undefined}
+            onChange={(e) => onChange({ to: e.target.value })}
+          />
         </label>
-        <button className="btn ghost" onClick={onReset} disabled={!active}>Reset</button>
+        <button className="btn ghost" onClick={onReset} disabled={!active}>
+          Reset
+        </button>
       </div>
 
       <div className="chips" role="group" aria-label="Workflow">
